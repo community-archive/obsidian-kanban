@@ -61,6 +61,8 @@ export interface KanbanSettings {
   'date-picker-week-start'?: number;
   'date-time-display-format'?: string;
   'date-trigger'?: string;
+  'folder-cards'?: boolean;
+  'project-root'?: string;
   'full-list-lane-width'?: boolean;
   'hide-card-count'?: boolean;
   'inline-metadata-position'?: 'body' | 'footer' | 'metadata-table';
@@ -109,6 +111,8 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'date-picker-week-start',
   'date-time-display-format',
   'date-trigger',
+  'folder-cards',
+  'project-root',
   'full-list-lane-width',
   'hide-card-count',
   'inline-metadata-position',
@@ -205,6 +209,16 @@ export class SettingsManager {
           'Set the default Kanban board settings. Settings can be overridden on a board-by-board basis.'
         ),
       });
+    }
+
+    if (local) {
+      new Setting(contentEl)
+        .setName(t('Project folder cards'))
+        .addToggle((toggle) =>
+          toggle
+            .setValue(!!this.settings['folder-cards'])
+            .onChange((value) => this.applySettingsUpdate({ 'folder-cards': { $set: value } }))
+        );
     }
 
     new Setting(contentEl)

@@ -4,6 +4,7 @@ import { Dispatch, StateUpdater, useCallback } from 'preact/hooks';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
 import { moveEntity } from 'src/dnd/util/data';
+import { FolderPicker, browseFolder, withFolderMarker } from 'src/folderCards';
 import { t } from 'src/lang/helpers';
 
 import { BoardModifiers } from '../../helpers/boardModifiers';
@@ -124,6 +125,36 @@ export function useItemMenu({
         })
         .addSeparator();
 
+      if (item.data.folderPath) {
+        menu.addItem((i) =>
+          i
+            .setIcon('folder-open')
+            .setTitle(t('Open project folder'))
+            .onClick(() => browseFolder(stateManager.app, item.data.folderPath))
+        );
+      }
+      if (stateManager.getSetting('folder-cards') || item.data.folderPath) {
+        menu.addItem((i) =>
+          i
+            .setIcon('folder-input')
+            .setTitle(item.data.folderPath ? t('Rebind folder') : t('Bind existing folder'))
+            .onClick(() =>
+              new FolderPicker(stateManager.app, (folder) => {
+                for (const [laneIndex, lane] of stateManager.state.children.entries()) {
+                  const index = lane.children.findIndex((candidate) => candidate.id === item.id);
+                  if (index < 0) continue;
+                  const current = lane.children[index];
+                  boardModifiers.updateItem([laneIndex, index], {
+                    ...current,
+                    data: { ...current.data, folderPath: folder.path },
+                  });
+                  break;
+                }
+              }).open()
+            )
+        );
+      }
+
       if (/\n/.test(item.data.titleRaw)) {
         menu.addItem((i) => {
           i.setIcon('lucide-wrap-text')
@@ -131,8 +162,10 @@ export function useItemMenu({
             .onClick(async () => {
               const titles = item.data.titleRaw.split(/[\r\n]+/g).map((t) => t.trim());
               const newItems = await Promise.all(
-                titles.map((title) => {
-                  return stateManager.getNewItem(title, ' ');
+                titles.map((title, index) => {
+                  const content =
+                    index === 0 ? withFolderMarker(title, item.data.folderPath) : title;
+                  return stateManager.getNewItem(content, ' ');
                 })
               );
 

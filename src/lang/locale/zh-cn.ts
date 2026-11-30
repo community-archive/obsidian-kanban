@@ -2,6 +2,23 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Create project folder board': '创建项目文件夹看板',
+  'Project folder cards': '将拖入的文件夹作为一张卡片',
+  'New project folder': '新建项目文件夹',
+  'Open project folder': '打开项目文件夹',
+  'Rebind folder': '重新绑定文件夹',
+  'Parent folder': '上一级目录',
+  'This folder is empty.': '这个文件夹是空的。',
+  'Folder unavailable. Rebind it from the card menu.': '找不到文件夹。可从卡片菜单重新绑定。',
+  'Choose a project folder': '选择项目文件夹',
+  'Unable to open file': '无法打开文件',
+  'Choose parent folder': '选择父目录',
+  'Enter a valid folder name.': '请输入有效的文件夹名称。',
+  'This name already exists.': '该名称已存在。',
+  'Bind existing folder': '绑定已有文件夹',
+  'Folder name': '文件夹名称',
+  'Create': '创建',
+
   // main.ts
   'Open as kanban board': '打开为看板',
   'Create new board': '创建新看板',

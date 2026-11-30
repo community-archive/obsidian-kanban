@@ -1,9 +1,11 @@
 import update from 'immutability-helper';
-import { Menu, Platform } from 'obsidian';
+import { Menu, Platform, TFolder } from 'obsidian';
 import { Dispatch, StateUpdater, useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { Path } from 'src/dnd/types';
+import { FolderPicker, NewProjectFolder, folderCardText } from 'src/folderCards';
 import { defaultSort } from 'src/helpers/util';
 import { t } from 'src/lang/helpers';
+import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
 import { lableToName } from 'src/parsers/helpers/inlineMetadata';
 
 import { anyToString } from '../Item/MetadataTable';
@@ -70,6 +72,7 @@ export function useSettingsMenu({ setEditState, path, lane }: UseSettingsMenuPar
   const { stateManager, boardModifiers } = useContext(KanbanContext);
   const [confirmAction, setConfirmAction] = useState<LaneAction>(null);
 
+  const folderCards = stateManager.useSetting('folder-cards');
   const settingsMenu = useMemo(() => {
     const metadataSortOptions = new Set<string>();
     let canSortDate = false;
@@ -152,6 +155,48 @@ export function useSettingsMenu({ setEditState, path, lane }: UseSettingsMenuPar
           .onClick(() => setConfirmAction('delete'));
       })
       .addSeparator();
+
+    if (folderCards) {
+      const add = (folder: TFolder) => {
+        const index = stateManager.state.children.findIndex((current) => current.id === lane.id);
+        if (index < 0) return;
+        const current = stateManager.state.children[index];
+        const check = current.data.shouldMarkItemsComplete ? getTaskStatusDone() : ' ';
+        const item = stateManager.getNewItem(folderCardText(folder), check);
+        boardModifiers.appendItems([index, current.children.length], [item]);
+      };
+      menu.addItem((i) =>
+        i
+          .setIcon('folder-plus')
+          .setTitle(t('New project folder'))
+          .onClick(() => {
+            const root = stateManager.getSetting('project-root');
+            const parent = root && stateManager.app.vault.getAbstractFileByPath(root);
+            new NewProjectFolder(
+              stateManager.app,
+              parent instanceof TFolder ? parent : stateManager.file.parent,
+              (folder) => {
+                stateManager.setState((board) =>
+                  update(board, {
+                    data: {
+                      settings: {
+                        'project-root': { $set: folder.parent.path },
+                      },
+                    },
+                  })
+                );
+                add(folder);
+              }
+            ).open();
+          })
+      );
+      menu.addItem((i) =>
+        i
+          .setIcon('folder')
+          .setTitle(t('Bind existing folder'))
+          .onClick(() => new FolderPicker(stateManager.app, add).open())
+      );
+    }
 
     const addSortOptions = (menu: Menu) => {
       menu.addItem((item) => {
@@ -339,7 +384,7 @@ export function useSettingsMenu({ setEditState, path, lane }: UseSettingsMenuPar
     }
 
     return menu;
-  }, [stateManager, setConfirmAction, path, lane]);
+  }, [folderCards, stateManager, setConfirmAction, path, lane]);
 
   return {
     settingsMenu,

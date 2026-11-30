@@ -51,6 +51,7 @@ SOFTWARE.
 import { TFile } from 'obsidian';
 import { RRule } from 'rrule';
 import { Item } from 'src/components/types';
+import { withFolderMarker } from 'src/folderCards';
 import { t } from 'src/lang/helpers';
 
 export enum Priority {
@@ -241,7 +242,8 @@ export function toggleTask(item: Item, file: TFile): [string[], string[], number
     const match = line.match(/^- \[([^\]]+)\]/);
     if (match?.[1]) checkChars.push(match[1]);
 
-    return [line.replace(/^- \[[^\]]+\] */, ''), ...originalLines.slice(1)].join('\n');
+    const title = [line.replace(/^- \[[^\]]+\] */, ''), ...originalLines.slice(1)].join('\n');
+    return withFolderMarker(title, item.data.folderPath);
   });
 
   return [resultLines, checkChars, which];
