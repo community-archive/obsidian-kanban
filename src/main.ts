@@ -17,6 +17,7 @@ import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
+import { updateFolderReferences } from './folderRenames';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
@@ -336,7 +337,7 @@ export default class KanbanPlugin extends Plugin {
     } as ViewState);
   }
 
-  async newKanban(folder?: TFolder) {
+  async newKanban(folder?: TFolder, folderCards = false) {
     const targetFolder = folder
       ? folder
       : this.app.fileManager.getNewFileParent(app.workspace.getActiveFile()?.path || '');
@@ -347,7 +348,13 @@ export default class KanbanPlugin extends Plugin {
         t('Untitled Kanban')
       );
 
-      await this.app.vault.modify(kanban, basicFrontmatter);
+      const content = folderCards
+        ? basicFrontmatter.replace(
+            'kanban-plugin: board',
+            'kanban-plugin: board\nfolder-cards: true'
+          )
+        : basicFrontmatter;
+      await this.app.vault.modify(kanban, content);
       await this.app.workspace.getLeaf().setViewState({
         type: kanbanViewType,
         state: { file: kanban.path },
@@ -516,12 +523,19 @@ export default class KanbanPlugin extends Plugin {
       })
     );
 
+    let folderRenames = Promise.resolve();
     this.registerEvent(
       app.vault.on('rename', (file, oldPath) => {
+        if (file instanceof TFolder) {
+          const path = file.path;
+          folderRenames = folderRenames
+            .then(() => updateFolderReferences(this, oldPath, path))
+            .catch((error) => console.error('Kanban folder rename', error));
+        }
         const kanbanLeaves = app.workspace.getLeavesOfType(kanbanViewType);
 
         kanbanLeaves.forEach((leaf) => {
-          (leaf.view as KanbanView).handleRename(file.path, oldPath);
+          if (leaf.view instanceof KanbanView) leaf.view.handleRename(file.path, oldPath);
         });
       })
     );
@@ -573,6 +587,11 @@ export default class KanbanPlugin extends Plugin {
   }
 
   registerCommands() {
+    this.addCommand({
+      id: 'create-folder-kanban-board',
+      name: t('Create project folder board'),
+      callback: () => this.newKanban(undefined, true),
+    });
     this.addCommand({
       id: 'create-new-kanban-board',
       name: t('Create new board'),

@@ -15,6 +15,7 @@ import {
   Lane,
   LaneTemplate,
 } from 'src/components/types';
+import { folderTitle, readFolderMarker, withFolderMarker } from 'src/folderCards';
 import { laneTitleWithMaxItems } from 'src/helpers';
 import { defaultSort } from 'src/helpers/util';
 import { t } from 'src/lang/helpers';
@@ -48,7 +49,12 @@ interface TaskItem extends ListItem {
   checkChar?: string;
 }
 
-export function listItemToItemData(stateManager: StateManager, md: string, item: TaskItem) {
+export function listItemToItemData(
+  stateManager: StateManager,
+  md: string,
+  item: TaskItem,
+  readBinding = true
+): ItemData {
   const moveTags = stateManager.getSetting('move-tags');
   const moveDates = stateManager.getSetting('move-dates');
 
@@ -66,6 +72,23 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   const itemBoundary: ContentBoundary = { start, end };
 
   let itemContent = getStringFromBoundary(md, itemBoundary);
+
+  const binding = readBinding && readFolderMarker(itemContent);
+  if (binding) {
+    // Parse the visible title with the upstream parser so tags, dates and block links retain their semantics.
+    const raw = md.slice(item.position.start.offset, item.position.end.offset);
+    const offset = start - item.position.start.offset;
+    const fallback = binding.start === 0 ? folderTitle(binding.path) : '';
+    const clean = raw.slice(0, offset + binding.start) + fallback + raw.slice(offset + binding.end);
+    const fragment = parseFragment(stateManager, clean);
+    const data = listItemToItemData(
+      stateManager,
+      clean,
+      (fragment.children[0] as List).children[0],
+      false
+    );
+    return { ...data, folderPath: binding.path };
+  }
 
   // Handle empty task
   if (itemContent === '[' + (item.checked ? item.checkChar : ' ') + ']') {
@@ -90,6 +113,7 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   );
 
   const itemData: ItemData = {
+    folderPath: undefined,
     titleRaw: removeBlockId(dedentNewLines(replaceBrs(itemContent))),
     blockId: undefined,
     title: '',
@@ -333,10 +357,13 @@ export function astToUnhydratedBoard(
 }
 
 export function updateItemContent(stateManager: StateManager, oldItem: Item, newContent: string) {
+  if (oldItem.data.folderPath && !newContent.trim())
+    newContent = folderTitle(oldItem.data.folderPath);
   const md = `- [${oldItem.data.checkChar}] ${addBlockId(indentNewLines(newContent), oldItem)}`;
 
   const ast = parseFragment(stateManager, md);
   const itemData = listItemToItemData(stateManager, md, (ast.children[0] as List).children[0]);
+  if (oldItem.data.folderPath) itemData.folderPath = oldItem.data.folderPath;
   const newItem = update(oldItem, {
     data: {
       $set: itemData,
@@ -401,7 +428,7 @@ export function reparseBoard(stateManager: StateManager, board: Board) {
 }
 
 function itemToMd(item: Item) {
-  return `- [${item.data.checkChar}] ${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
+  return `- [${item.data.checkChar}] ${addBlockId(indentNewLines(withFolderMarker(item.data.titleRaw, item.data.folderPath)), item)}`;
 }
 
 function laneToMd(lane: Lane) {

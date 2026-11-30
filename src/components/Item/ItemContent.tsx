@@ -12,6 +12,7 @@ import {
 import { StateManager } from 'src/StateManager';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
+import { browseFolder } from 'src/folderCards';
 import { getTaskStatusDone, toggleTaskString } from 'src/parsers/helpers/inlineMetadata';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
@@ -218,6 +219,15 @@ export const ItemContent = memo(function ItemContent({
   const onWrapperClick = useCallback(
     (e: MouseEvent) => {
       if (e.targetNode.instanceOf(HTMLElement)) {
+        if (
+          item.data.folderPath &&
+          !isStatic &&
+          e.targetNode.closest('.' + c('item-markdown')) &&
+          !e.targetNode.closest('a, button, input, [data-date], [data-time]')
+        ) {
+          browseFolder(stateManager.app, item.data.folderPath);
+          return;
+        }
         if (e.targetNode.hasClass(c('item-metadata-date'))) {
           onEditDate(e);
         } else if (e.targetNode.hasClass(c('item-metadata-time'))) {
@@ -225,7 +235,7 @@ export const ItemContent = memo(function ItemContent({
         }
       }
     },
-    [onEditDate, onEditTime]
+    [onEditDate, onEditTime, item.data.folderPath, isStatic, stateManager]
   );
 
   const onSubmit = useCallback(() => setEditState(EditingState.complete), []);
@@ -275,7 +285,25 @@ export const ItemContent = memo(function ItemContent({
   }
 
   return (
-    <div onClick={onWrapperClick} className={c('item-title')}>
+    <div
+      onClick={onWrapperClick}
+      className={c('item-title')}
+      {...(item.data.folderPath &&
+        !isStatic && {
+          role: 'button',
+          tabIndex: 0,
+          title: item.data.folderPath,
+          onKeyDown: (event: KeyboardEvent) => {
+            if (
+              event.target === event.currentTarget &&
+              (event.key === 'Enter' || event.key === ' ')
+            ) {
+              event.preventDefault();
+              browseFolder(stateManager.app, item.data.folderPath);
+            }
+          },
+        })}
+    >
       {isStatic ? (
         <MarkdownClonedPreviewRenderer
           entityId={item.id}

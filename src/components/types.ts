@@ -78,6 +78,7 @@ export interface ItemMetadata {
 }
 
 export interface ItemData {
+  folderPath?: string;
   blockId?: string;
   checked: boolean;
   checkChar: string;

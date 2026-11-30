@@ -2,6 +2,7 @@ import { FileWithPath, fromEvent } from 'file-selector';
 import { Platform, TFile, TFolder, htmlToMarkdown, moment, parseLinktext, setIcon } from 'obsidian';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
+import { folderCardText } from 'src/folderCards';
 import { buildLinkToDailyNote } from 'src/helpers';
 import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
 
@@ -585,8 +586,13 @@ export async function handleDragOrPaste(
     case 'file':
       return [linkTo(stateManager, draggable.file, stateManager.file.path)];
     case 'files':
-      return draggable.files.map((f: TFile) => linkTo(stateManager, f, stateManager.file.path));
+      return draggable.files.map((file: TFile | TFolder) =>
+        file instanceof TFolder && stateManager.getSetting('folder-cards')
+          ? folderCardText(file)
+          : linkTo(stateManager, file as TFile, stateManager.file.path)
+      );
     case 'folder': {
+      if (stateManager.getSetting('folder-cards')) return [folderCardText(draggable.file)];
       return draggable.file.children
         .map((f: TFile | TFolder) => {
           if (f instanceof TFolder) {

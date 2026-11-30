@@ -1,6 +1,23 @@
 // English
 
 const en = {
+  'Create project folder board': 'Create project folder board',
+  'Project folder cards': 'Project folder cards',
+  'New project folder': 'New project folder',
+  'Open project folder': 'Open project folder',
+  'Rebind folder': 'Rebind folder',
+  'Parent folder': 'Parent folder',
+  'This folder is empty.': 'This folder is empty.',
+  'Folder unavailable. Rebind it from the card menu.': 'Folder unavailable. Rebind it from the card menu.',
+  'Choose a project folder': 'Choose a project folder',
+  'Unable to open file': 'Unable to open file',
+  'Choose parent folder': 'Choose parent folder',
+  'Enter a valid folder name.': 'Enter a valid folder name.',
+  'This name already exists.': 'This name already exists.',
+  'Bind existing folder': 'Bind existing folder',
+  'Folder name': 'Folder name',
+  'Create': 'Create',
+
   // main.ts
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',
