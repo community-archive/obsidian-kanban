@@ -1,3 +1,4 @@
+// Общие данные и настройки разбора досок.
 import { App, TFile, moment } from 'obsidian';
 import { KanbanSettings } from 'src/Settings';
 import { StateManager } from 'src/StateManager';
@@ -244,6 +245,7 @@ export function shouldRefreshBoard(oldSettings: KanbanSettings, newSettings: Kan
   const toCompare: Array<keyof KanbanSettings> = [
     'metadata-keys',
     'date-trigger',
+    'use-tasks-due-dates',
     'time-trigger',
     'link-date-to-daily-note',
     'date-format',

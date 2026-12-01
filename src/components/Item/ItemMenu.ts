@@ -1,9 +1,11 @@
+// Меню карточки и операции с её заметкой и датами.
 import update from 'immutability-helper';
 import { Menu, Platform, TFile, TFolder } from 'obsidian';
 import { Dispatch, StateUpdater, useCallback } from 'preact/hooks';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
 import { moveEntity } from 'src/dnd/util/data';
+import { editTasksDueDate, findTasksDueDate, tasksDueDatePattern } from 'src/helpers/tasksDueDate';
 import { t } from 'src/lang/helpers';
 
 import { BoardModifiers } from '../../helpers/boardModifiers';
@@ -56,7 +58,12 @@ export function useItemMenu({
             .setTitle(t('New note from card'))
             .onClick(async () => {
               const prevTitle = item.data.titleRaw.split('\n')[0].trim();
-              const sanitizedTitle = prevTitle
+              // Срок остаётся в карточке при замене её заголовка ссылкой на новую заметку.
+              const dueDate = stateManager.getSetting('use-tasks-due-dates')
+                ? findTasksDueDate(prevTitle)?.[1]
+                : undefined;
+              const noteTitle = dueDate ? prevTitle.replace(tasksDueDatePattern, '') : prevTitle;
+              const sanitizedTitle = noteTitle
                 .replace(embedRegEx, '$1')
                 .replace(wikilinkRegEx, '$1')
                 .replace(mdLinkRegEx, '$1')
@@ -85,9 +92,12 @@ export function useItemMenu({
 
               await applyTemplate(stateManager, newNoteTemplatePath as string | undefined);
 
-              const newTitleRaw = item.data.titleRaw.replace(
-                prevTitle,
-                stateManager.app.fileManager.generateMarkdownLink(newFile, stateManager.file.path)
+              const link = stateManager.app.fileManager.generateMarkdownLink(
+                newFile,
+                stateManager.file.path
+              );
+              const newTitleRaw = item.data.titleRaw.replace(prevTitle, () =>
+                dueDate ? link + ' ' + dueDate : link
               );
 
               boardModifiers.updateItem(path, stateManager.updateItemContent(item, newTitleRaw));
@@ -213,6 +223,12 @@ export function useItemMenu({
             .onClick(() => {
               const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
               const dateTrigger = stateManager.getSetting('date-trigger');
+              if (stateManager.getSetting('use-tasks-due-dates')) {
+                const titleRaw = editTasksDueDate(item.data.titleRaw, dateTrigger);
+                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                return;
+              }
+
               const contentMatch = shouldLinkDates
                 ? '(?:\\[[^\\]]+\\]\\([^\\)]+\\)|\\[\\[[^\\]]+\\]\\])'
                 : '{[^}]+}';

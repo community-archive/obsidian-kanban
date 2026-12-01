@@ -1,3 +1,4 @@
+// Разбирает и сохраняет Markdown-доски со списками карточек.
 import update from 'immutability-helper';
 import { Content, List, Parent, Root } from 'mdast';
 import { ListItem } from 'mdast-util-from-markdown/lib';
@@ -16,6 +17,7 @@ import {
   LaneTemplate,
 } from 'src/components/types';
 import { laneTitleWithMaxItems } from 'src/helpers';
+import { findTasksDueDate } from 'src/helpers/tasksDueDate';
 import { defaultSort } from 'src/helpers/util';
 import { t } from 'src/lang/helpers';
 import { visit } from 'unist-util-visit';
@@ -192,6 +194,20 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   );
 
   itemData.title = preprocessTitle(stateManager, dedentNewLines(executeDeletion(title)));
+
+  // Включённый режим использует срок Tasks как дату Kanban, сохраняя исходный Markdown.
+  const dueDate = stateManager.getSetting('use-tasks-due-dates')
+    ? findTasksDueDate(itemData.title)
+    : null;
+  if (dueDate) {
+    itemData.metadata.tasksDueDate = true;
+    itemData.metadata.dateStr = dueDate[2];
+    if (moveDates) {
+      itemData.title =
+        itemData.title.slice(0, dueDate.index) +
+        itemData.title.slice(dueDate.index + dueDate[0].length);
+    }
+  }
 
   const firstLineEnd = itemData.title.indexOf('\n');
   const inlineFields = extractInlineFields(itemData.title, true);

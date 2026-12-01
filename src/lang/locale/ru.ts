@@ -74,6 +74,9 @@ const lang: Partial<Lang> = {
   'Reset to default': 'Сбросить настройки',
   'Date & Time': 'Дата и время',
   'Date trigger': 'Триггер даты',
+  'Use Tasks due dates': 'Сроки в формате Tasks',
+  'Save dates picked in Kanban as Tasks deadlines: 📅 YYYY-MM-DD.':
+    'Сохранять выбранные даты как сроки задач в формате 📅 YYYY-MM-DD.',
   'When this is typed, it will trigger the date selector': 'Ввод активирует выбор даты',
   'Time trigger': 'Триггер времени',
   'When this is typed, it will trigger the time selector': 'Ввод активирует выбор времени',

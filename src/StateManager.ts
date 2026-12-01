@@ -1,3 +1,4 @@
+// Состояние доски, настройки и обновление карточек.
 import update from 'immutability-helper';
 import { App, TFile, moment } from 'obsidian';
 import { useEffect, useState } from 'preact/compat';
@@ -236,6 +237,7 @@ export class StateManager {
       'date-display-format': dateDisplayFormat,
       'date-time-display-format': dateDisplayFormat + ' ' + timeFormat,
       'date-trigger': this.getSettingRaw('date-trigger', suppliedSettings) || defaultDateTrigger,
+      'use-tasks-due-dates': this.getSettingRaw('use-tasks-due-dates', suppliedSettings) ?? false,
       'inline-metadata-position':
         this.getSettingRaw('inline-metadata-position', suppliedSettings) || defaultMetadataPosition,
       'time-format': timeFormat,

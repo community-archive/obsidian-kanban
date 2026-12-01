@@ -1,15 +1,42 @@
+// Встраивает календарь Kanban в редактор и записывает выбранную дату.
 import { EditorSuggestContext, moment } from 'obsidian';
 import { StateManager } from 'src/StateManager';
 import { buildLinkToDailyNote } from 'src/helpers';
+import { editTasksDueDate } from 'src/helpers/tasksDueDate';
 
 import { getDefaultLocale } from './datePickerLocale';
 import flatpickr from './flatpickr';
 import { Instance } from './flatpickr/types/instance';
 
 export function applyDate(ctx: EditorSuggestContext, stateManager: StateManager, date: Date) {
+  if (!date) return;
+
   const dateFormat = stateManager.getSetting('date-format');
   const dateTrigger = stateManager.getSetting('date-trigger');
   const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
+
+  // В формате Tasks удаляем триггер и заменяем срок в той же строке.
+  if (stateManager.getSetting('use-tasks-due-dates')) {
+    const line = ctx.editor.getLine(ctx.start.line);
+    const beforeTrigger = line.slice(0, ctx.start.ch);
+    const afterTrigger = line.slice(ctx.end.ch);
+    const suffix =
+      beforeTrigger.endsWith(' ') && afterTrigger.startsWith(' ')
+        ? afterTrigger.slice(1)
+        : afterTrigger;
+    const replacement = editTasksDueDate(beforeTrigger + suffix, dateTrigger, date) + ' ';
+    ctx.editor.replaceRange(
+      replacement,
+      { line: ctx.start.line, ch: 0 },
+      {
+        line: ctx.start.line,
+        ch: line.length,
+      }
+    );
+    ctx.editor.setCursor({ line: ctx.start.line, ch: replacement.length });
+    ctx.editor.focus();
+    return;
+  }
 
   const formattedDate = moment(date).format(dateFormat);
   const wrappedDate = shouldLinkDates

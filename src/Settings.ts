@@ -1,3 +1,4 @@
+// Настройки Kanban для всех досок и отдельных заметок.
 import update, { Spec } from 'immutability-helper';
 import {
   App,
@@ -61,6 +62,7 @@ export interface KanbanSettings {
   'date-picker-week-start'?: number;
   'date-time-display-format'?: string;
   'date-trigger'?: string;
+  'use-tasks-due-dates'?: boolean;
   'full-list-lane-width'?: boolean;
   'hide-card-count'?: boolean;
   'inline-metadata-position'?: 'body' | 'footer' | 'metadata-table';
@@ -109,6 +111,7 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'date-picker-week-start',
   'date-time-display-format',
   'date-trigger',
+  'use-tasks-due-dates',
   'full-list-lane-width',
   'hide-card-count',
   'inline-metadata-position',
@@ -657,6 +660,17 @@ export class SettingsManager {
               $unset: ['date-trigger'],
             });
           }
+        });
+      });
+
+    // Формат записи срока можно включить глобально или для конкретной доски.
+    new Setting(contentEl)
+      .setName(t('Use Tasks due dates'))
+      .setDesc(t('Save dates picked in Kanban as Tasks deadlines: 📅 YYYY-MM-DD.'))
+      .addToggle((toggle) => {
+        const [value, globalValue] = this.getSetting('use-tasks-due-dates', local);
+        toggle.setValue(!!(value ?? globalValue)).onChange((newValue) => {
+          this.applySettingsUpdate({ 'use-tasks-due-dates': { $set: newValue } });
         });
       });
 

@@ -1,3 +1,4 @@
+// Общие типы карточек, колонок и досок.
 import { TFile } from 'obsidian';
 import { KanbanSettings } from 'src/Settings';
 import { Nestable } from 'src/dnd/types';
@@ -66,6 +67,7 @@ export interface FileMetadata {
 
 export interface ItemMetadata {
   dateStr?: string;
+  tasksDueDate?: boolean;
   date?: moment.Moment;
   timeStr?: string;
   time?: moment.Moment;

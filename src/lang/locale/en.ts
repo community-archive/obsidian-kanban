@@ -1,3 +1,4 @@
+// Базовые подписи интерфейса Kanban.
 // English
 
 const en = {
@@ -79,6 +80,9 @@ const en = {
   'Reset to default': 'Reset to default',
   'Date & Time': 'Date & Time',
   'Date trigger': 'Date trigger',
+  'Use Tasks due dates': 'Use Tasks due dates',
+  'Save dates picked in Kanban as Tasks deadlines: 📅 YYYY-MM-DD.':
+    'Save dates picked in Kanban as Tasks deadlines: 📅 YYYY-MM-DD.',
   'When this is typed, it will trigger the date selector':
     'When this is typed, it will trigger the date selector',
   'Time trigger': 'Time trigger',

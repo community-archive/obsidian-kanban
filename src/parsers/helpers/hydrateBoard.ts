@@ -1,3 +1,4 @@
+// Подготавливает даты, ссылки и поисковые данные карточек после разбора Markdown.
 import { moment } from 'obsidian';
 import { StateManager } from 'src/StateManager';
 import { c, escapeRegExpStr, getDateColorFn } from 'src/components/helpers';
@@ -5,6 +6,7 @@ import { Board, DataTypes, DateColor, Item, Lane } from 'src/components/types';
 import { Path } from 'src/dnd/types';
 import { getEntityFromPath } from 'src/dnd/util/data';
 import { Op } from 'src/helpers/patch';
+import { tasksDueDateFormat } from 'src/helpers/tasksDueDate';
 
 import { getSearchValue } from '../common';
 
@@ -97,10 +99,13 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
 }
 
 export function hydrateItem(stateManager: StateManager, item: Item) {
-  const { dateStr, timeStr, fileAccessor } = item.data.metadata;
+  const { dateStr, timeStr, fileAccessor, tasksDueDate } = item.data.metadata;
 
   if (dateStr) {
-    item.data.metadata.date = moment(dateStr, stateManager.getSetting('date-format'));
+    // Даты Tasks читаются в ISO-формате, даже если Kanban показывает только день и месяц.
+    item.data.metadata.date = tasksDueDate
+      ? moment(dateStr, tasksDueDateFormat, true)
+      : moment(dateStr, stateManager.getSetting('date-format'));
   }
 
   if (timeStr) {

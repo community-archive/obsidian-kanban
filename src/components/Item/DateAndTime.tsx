@@ -1,3 +1,4 @@
+// Показывает дату и время карточки и открывает их редактирование.
 import classcat from 'classcat';
 import { getLinkpath, moment } from 'obsidian';
 import { JSX, useMemo } from 'preact/compat';
@@ -67,7 +68,9 @@ export function DateAndTime({
   const dateFormat = stateManager.useSetting('date-format');
   const timeFormat = stateManager.useSetting('time-format');
   const dateDisplayFormat = stateManager.useSetting('date-display-format');
-  const shouldLinkDate = stateManager.useSetting('link-date-to-daily-note');
+  // Срок Tasks открывает календарь, поскольку он хранится в карточке как обычная дата.
+  const shouldLinkDate =
+    stateManager.useSetting('link-date-to-daily-note') && !item.data.metadata.tasksDueDate;
 
   const targetDate = item.data.metadata.time ?? item.data.metadata.date;
   const dateColor = useMemo(() => {

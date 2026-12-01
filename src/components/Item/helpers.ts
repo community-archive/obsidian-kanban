@@ -1,8 +1,10 @@
+// Действия карточек, включая редактирование дат из меню.
 import { FileWithPath, fromEvent } from 'file-selector';
 import { Platform, TFile, TFolder, htmlToMarkdown, moment, parseLinktext, setIcon } from 'obsidian';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
 import { buildLinkToDailyNote } from 'src/helpers';
+import { editTasksDueDate } from 'src/helpers/tasksDueDate';
 import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
 
 import { BoardModifiers } from '../../helpers/boardModifiers';
@@ -108,6 +110,14 @@ export function constructMenuDatePickerOnChange({
 
   return (dates: Date[]) => {
     const date = dates[0];
+    if (!date) return;
+
+    if (stateManager.getSetting('use-tasks-due-dates')) {
+      const titleRaw = editTasksDueDate(item.data.titleRaw, dateTrigger, date);
+      boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+      return;
+    }
+
     const formattedDate = moment(date).format(dateFormat);
     const wrappedDate = shouldLinkDates
       ? buildLinkToDailyNote(stateManager.app, formattedDate)
