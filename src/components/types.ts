@@ -39,6 +39,10 @@ export interface TagSort {
   tag: string;
 }
 
+export interface CardTemplate {
+  path: string;
+}
+
 export interface DateColor {
   isToday?: boolean;
   isBefore?: boolean;
@@ -108,6 +112,7 @@ export type Board = Nestable<BoardData, Lane>;
 export type MetadataSetting = Nestable<DataKey>;
 export type TagColorSetting = Nestable<TagColor>;
 export type TagSortSetting = Nestable<TagSort>;
+export type CardTemplateSetting = Nestable<CardTemplate>;
 export type DateColorSetting = Nestable<DateColor>;
 
 export const DataTypes = {
@@ -118,6 +123,7 @@ export const DataTypes = {
   TagColorSetting: 'tag-color',
   TagSortSetting: 'tag-sort',
   DateColorSetting: 'date-color',
+  CardTemplateSetting: 'card-template-setting',
 };
 
 export const ItemTemplate = {
@@ -145,6 +151,12 @@ export const MetadataSettingTemplate = {
 export const TagSortSettingTemplate = {
   accepts: [DataTypes.TagSortSetting],
   type: DataTypes.TagSortSetting,
+  children: [] as any[],
+};
+
+export const CardTemplateSettingTemplate = {
+  accepts: [DataTypes.CardTemplateSetting],
+  type: DataTypes.CardTemplateSetting,
   children: [] as any[],
 };
 

@@ -16,6 +16,8 @@ import {
   getDefaultTimeFormat,
 } from './components/helpers';
 import {
+  CardTemplateSetting,
+  CardTemplateSettingTemplate,
   DataKey,
   DateColor,
   DateColorSetting,
@@ -40,6 +42,10 @@ import {
   defaultTimeTrigger,
   getListOptions,
 } from './settingHelpers';
+import {
+  cleanUpCardTemplateSettings,
+  renderCardTemplateSettings,
+} from './settings/CardTemplateSettings';
 import { cleanUpDateSettings, renderDateSettings } from './settings/DateColorSettings';
 import { cleanupMetadataSettings, renderMetadataSettings } from './settings/MetadataSettings';
 import { cleanUpTagSettings, renderTagSettings } from './settings/TagColorSettings';
@@ -73,6 +79,7 @@ export interface KanbanSettings {
   'move-tags'?: boolean;
   'move-task-metadata'?: boolean;
   'new-card-insertion-method'?: 'prepend' | 'prepend-compact' | 'append';
+  'new-card-templates'?: string[];
   'new-line-trigger'?: 'enter' | 'shift-enter';
   'new-note-folder'?: string;
   'new-note-template'?: string;
@@ -121,6 +128,7 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'move-tags',
   'move-task-metadata',
   'new-card-insertion-method',
+  'new-card-templates',
   'new-line-trigger',
   'new-note-folder',
   'new-note-template',
@@ -469,6 +477,37 @@ export class SettingsManager {
           manager: this,
         })
       );
+
+    new Setting(contentEl).then((setting) => {
+      const [value, globalValue] = this.getSetting('new-card-templates', local);
+
+      const raw = value || globalValue;
+      const paths = (Array.isArray(raw) ? raw : []).filter(
+        (p): p is string => typeof p === 'string'
+      );
+
+      const entries: CardTemplateSetting[] = paths.map((path) => {
+        return {
+          ...CardTemplateSettingTemplate,
+          id: generateInstanceId(),
+          data: { path },
+        };
+      });
+
+      renderCardTemplateSettings(this.app, setting.settingEl, contentEl, entries, (entries) =>
+        this.applySettingsUpdate({
+          'new-card-templates': {
+            $set: entries.map((e) => e.data.path).filter((p) => !!p),
+          },
+        })
+      );
+
+      this.cleanupFns.push(() => {
+        if (setting.settingEl) {
+          cleanUpCardTemplateSettings(setting.settingEl);
+        }
+      });
+    });
 
     contentEl.createEl('h4', { text: t('Tags') });
 
