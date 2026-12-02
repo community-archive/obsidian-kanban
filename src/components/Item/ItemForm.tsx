@@ -39,6 +39,13 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
   const pendingSubmits = useRef(new Set<object>());
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
 
+  // CM keymap callbacks (onEnter/onSubmit) are bound once per EditorView
+  // mount — they read state through refs, not render closures
+  const selectedTemplateRef = useRef(selectedTemplate);
+  selectedTemplateRef.current = selectedTemplate;
+  const addItemsRef = useRef(addItems);
+  addItemsRef.current = addItems;
+
   useEffect(() => {
     if (editing && !prevEditing.current) {
       setSelectedTemplate(cardTemplates[0] ?? '');
@@ -76,10 +83,10 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
       return;
     }
 
-    const templatePath = selectedTemplate;
+    const templatePath = selectedTemplateRef.current;
 
     if (!templatePath) {
-      addItems([stateManager.getNewItem(title, ' ')]);
+      addItemsRef.current([stateManager.getNewItem(title, ' ')]);
       clearEditor();
       return;
     }
