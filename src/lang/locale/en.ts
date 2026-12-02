@@ -67,6 +67,7 @@ const en = {
   'Template files that can be applied when creating new cards. Order sets the picker order; the first template is the default.':
     'Template files that can be applied when creating new cards. Order sets the picker order; the first template is the default.',
   'Add template': 'Add template',
+  'Select a template file': 'Select a template file',
   'Card template': 'Card template',
   'Notes created from Kanban cards will be placed in this folder. If blank, they will be placed in the default location for this vault.':
     'Notes created from Kanban cards will be placed in this folder. If blank, they will be placed in the default location for this vault.',

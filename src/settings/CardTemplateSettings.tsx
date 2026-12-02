@@ -1,7 +1,7 @@
 import classcat from 'classcat';
-import Choices, { Choices as IChoices } from 'choices.js';
+import { Choices as IChoices } from 'choices.js';
 import update from 'immutability-helper';
-import { App } from 'obsidian';
+import { AbstractInputSuggest, App, TFile } from 'obsidian';
 import { JSX, createPortal, render, unmountComponentAtNode } from 'preact/compat';
 import { Dispatch, StateUpdater, useContext, useEffect, useRef, useState } from 'preact/hooks';
 
@@ -25,6 +25,7 @@ import { getParentBodyElement, getParentWindow } from '../dnd/util/getWindow';
 import { t } from '../lang/helpers';
 
 interface ItemProps {
+  app: App;
   templateIndex: number;
   isStatic?: boolean;
   template: CardTemplateSetting;
@@ -47,53 +48,84 @@ interface UseKeyModifiersParams {
   setTemplates: Dispatch<StateUpdater<CardTemplateSetting[]>>;
 }
 
-function FileSelect({ template, choices, updateTemplate }: Pick<ItemProps, 'template' | 'choices' | 'updateTemplate'>) {
-  const selectRef = useRef<HTMLSelectElement>(null);
+class FileSuggest extends AbstractInputSuggest<TFile> {
+  onPick: (file: TFile) => void;
 
-  useEffect(() => {
-    const el = selectRef.current;
-    if (!el) return;
+  constructor(app: App, inputEl: HTMLInputElement, onPick: (file: TFile) => void) {
+    super(app, inputEl);
+    this.onPick = onPick;
+  }
 
-    const list = template.data.path && !choices.some((c) => c.value === template.data.path)
-      ? [
-          {
-            value: template.data.path,
-            label: template.data.path,
-            selected: false,
-            disabled: false,
-          },
-          ...choices,
-        ]
-      : choices;
+  getSuggestions(query: string): TFile[] {
+    const q = query.toLowerCase();
 
-    const instance = new Choices(el, {
-      placeholder: true,
-      position: 'bottom' as 'auto',
-      searchPlaceholderValue: t('Search...'),
-      searchEnabled: list.length > 10,
-      choices: list,
-    });
+    return this.app.vault
+      .getMarkdownFiles()
+      .filter((f) => f.path.toLowerCase().includes(q));
+  }
 
-    if (template.data.path) {
-      instance.setChoiceByValue(template.data.path);
-    }
+  renderSuggestion(file: TFile, el: HTMLElement): void {
+    el.setText(file.path);
+  }
 
-    const onChange = (e: CustomEvent) => {
-      updateTemplate(e.detail.value || '');
-    };
-
-    el.addEventListener('change', onChange);
-
-    return () => {
-      el.removeEventListener('change', onChange);
-      instance.destroy();
-    };
-  }, []);
-
-  return <select ref={selectRef} />;
+  selectSuggestion(file: TFile): void {
+    this.onPick(file);
+    this.close();
+  }
 }
 
-function Item({ isStatic, templateIndex, template, choices, deleteTemplate, updateTemplate }: ItemProps) {
+function FileSelect({ app, template, updateTemplate }: Pick<ItemProps, 'app' | 'template' | 'updateTemplate'>) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const updateTemplateRef = useRef(updateTemplate);
+  updateTemplateRef.current = updateTemplate;
+
+  const [text, setText] = useState(template.data.path);
+
+  useEffect(() => {
+    setText(template.data.path);
+  }, [template.data.path]);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+
+    const suggest = new FileSuggest(app, input, (file) => {
+      updateTemplateRef.current(file.path);
+    });
+
+    return () => {
+      suggest.close();
+    };
+  }, [app]);
+
+  return (
+    <input
+      ref={inputRef}
+      type="text"
+      value={text}
+      placeholder={t('Select a template file')}
+      onChange={(e) => {
+        setText((e.target as HTMLInputElement).value);
+      }}
+      onBlur={(e) => {
+        const value = (e.target as HTMLInputElement).value.trim();
+        const file =
+          value && app.vault.getMarkdownFiles().find((f) => f.path === value);
+
+        if (file) {
+          setText(file.path);
+          updateTemplate(file.path);
+        } else if (!value) {
+          updateTemplate('');
+        } else {
+          setText(template.data.path);
+        }
+      }}
+    />
+  );
+}
+
+function Item({ app, isStatic, templateIndex, template, choices, deleteTemplate, updateTemplate }: ItemProps) {
   const elementRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const dragHandleRef = useRef<HTMLDivElement>(null);
@@ -108,8 +140,8 @@ function Item({ isStatic, templateIndex, template, choices, deleteTemplate, upda
             <div>{choices.find((c) => c.value === template.data.path)?.label || template.data.path}</div>
           ) : (
             <FileSelect
+              app={app}
               template={template}
-              choices={choices}
               updateTemplate={updateTemplate}
             />
           )}
@@ -219,12 +251,13 @@ function useKeyModifiers({ onChange, templates, setTemplates }: UseKeyModifiersP
 const accepts = [DataTypes.CardTemplateSetting];
 
 interface OverlayProps {
+  app: App;
   templates: CardTemplateSetting[];
   choices: IChoices.Choice[];
   portalContainer: HTMLElement;
 }
 
-function Overlay({ templates, choices, portalContainer }: OverlayProps) {
+function Overlay({ app, templates, choices, portalContainer }: OverlayProps) {
   return createPortal(
     <DragOverlay>
       {(entity, styles) => {
@@ -238,6 +271,7 @@ function Overlay({ templates, choices, portalContainer }: OverlayProps) {
             style={styles}
           >
             <Item
+              app={app}
               template={item}
               templateIndex={index}
               choices={choices}
@@ -317,6 +351,7 @@ function CardTemplateSettings(props: CardTemplateSettingsProps) {
                 return (
                   <Item
                     key={k.id}
+                    app={props.app}
                     template={k}
                     templateIndex={i}
                     choices={choices}
@@ -328,7 +363,7 @@ function CardTemplateSettings(props: CardTemplateSettingsProps) {
               <SortPlaceholder accepts={accepts} index={templates.length} />
             </Sortable>
           </DndScope>
-          <Overlay templates={templates} choices={choices} portalContainer={props.portalContainer} />
+          <Overlay app={props.app} templates={templates} choices={choices} portalContainer={props.portalContainer} />
         </DndContext>
       </div>
       <div className={c('setting-key-input-wrapper')}>
