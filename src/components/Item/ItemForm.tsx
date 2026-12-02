@@ -35,13 +35,17 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
 
   const editing = isEditing(editState);
   const prevEditing = useRef(false);
-  const pendingSubmit = useRef(false);
+  const pendingSubmits = useRef(new Set<object>());
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
 
   useEffect(() => {
     if (editing && !prevEditing.current) {
       setSelectedTemplate(cardTemplates[0] ?? '');
-      pendingSubmit.current = false;
+      pendingSubmits.current.clear();
+    } else if (editing) {
+      setSelectedTemplate((sel) =>
+        sel && !cardTemplates.includes(sel) ? cardTemplates[0] ?? '' : sel
+      );
     }
     prevEditing.current = editing;
   }, [editing, cardTemplates]);
@@ -65,7 +69,7 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
   };
 
   const createItem = (title: string) => {
-    if (pendingSubmit.current) {
+    if (pendingSubmits.current.size > 0) {
       return;
     }
 
@@ -77,49 +81,55 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
       return;
     }
 
-    pendingSubmit.current = true;
+    const submitId = {};
+    pendingSubmits.current.add(submitId);
     clearEditor();
 
     const laneId = lane.id;
 
-    void getCardTemplateContent(stateManager, templatePath, title).then((content) => {
-      pendingSubmit.current = false;
-
-      if (stateManager.viewSet.size === 0) {
-        console.error(`Card template submit dropped: no active kanban view (${templatePath})`);
-        return;
-      }
-
-      const item = stateManager.getNewItem(content ?? title, ' ');
-
-      stateManager.setState((board) => {
-        const laneIndex = board.children.findIndex((l) => l.id === laneId);
-
-        if (laneIndex === -1) {
-          console.error(`Card template submit dropped: lane no longer exists (${laneId})`);
-          return board;
+    getCardTemplateContent(stateManager, templatePath, title)
+      .then((content) => {
+        if (stateManager.viewSet.size === 0) {
+          console.error(`Card template submit dropped: no active kanban view (${templatePath})`);
+          return;
         }
 
-        const targetLane = board.children[laneIndex];
-        const shouldMarkItemsComplete = !!targetLane.data.shouldMarkItemsComplete;
-        const insertionMethod = stateManager.getSetting('new-card-insertion-method');
-        const shouldPrepend =
-          insertionMethod === 'prepend' || insertionMethod === 'prepend-compact';
+        const item = stateManager.getNewItem(content ?? title, ' ');
 
-        const stamped = update(item, {
-          data: {
-            checked: { $set: shouldMarkItemsComplete },
-            checkChar: { $set: shouldMarkItemsComplete ? getTaskStatusDone() : ' ' },
-          },
+        stateManager.setState((board) => {
+          const laneIndex = board.children.findIndex((l) => l.id === laneId);
+
+          if (laneIndex === -1) {
+            console.error(`Card template submit dropped: lane no longer exists (${laneId})`);
+            return board;
+          }
+
+          const targetLane = board.children[laneIndex];
+          const shouldMarkItemsComplete = !!targetLane.data.shouldMarkItemsComplete;
+          const insertionMethod = stateManager.getSetting('new-card-insertion-method');
+          const shouldPrepend =
+            insertionMethod === 'prepend' || insertionMethod === 'prepend-compact';
+
+          const stamped = update(item, {
+            data: {
+              checked: { $set: shouldMarkItemsComplete },
+              checkChar: { $set: shouldMarkItemsComplete ? getTaskStatusDone() : ' ' },
+            },
+          });
+
+          const destination = [laneIndex, targetLane.children.length - 1];
+
+          return shouldPrepend
+            ? prependEntities(board, destination, [stamped])
+            : appendEntities(board, destination, [stamped]);
         });
-
-        const destination = [laneIndex, targetLane.children.length - 1];
-
-        return shouldPrepend
-          ? prependEntities(board, destination, [stamped])
-          : appendEntities(board, destination, [stamped]);
+      })
+      .catch((e) => {
+        console.error(`Card template submit failed (${templatePath})`, e);
+      })
+      .finally(() => {
+        pendingSubmits.current.delete(submitId);
       });
-    });
   };
 
   if (isEditing(editState)) {
