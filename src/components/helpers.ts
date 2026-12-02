@@ -111,6 +111,43 @@ export function useIMEInputProps() {
   };
 }
 
+export async function getCardTemplateContent(
+  stateManager: StateManager,
+  templatePath: string,
+  title: string
+): Promise<string | null> {
+  const templateFile = stateManager.app.vault.getAbstractFileByPath(templatePath);
+
+  if (!(templateFile instanceof TFile) || templateFile.extension !== 'md') {
+    console.error(`Card template is not a markdown file: ${templatePath}`);
+    return null;
+  }
+
+  let templateContent: string;
+
+  try {
+    templateContent = await stateManager.app.vault.read(templateFile);
+  } catch (e) {
+    console.error(`Failed to read card template: ${templatePath}`, e);
+    return null;
+  }
+
+  const dateFormat = stateManager.getSetting('date-format');
+  const timeFormat = stateManager.getSetting('time-format');
+
+  const substituted = templateContent
+    .split('{{date}}')
+    .join(moment().format(dateFormat))
+    .split('{{time}}')
+    .join(moment().format(timeFormat));
+
+  if (substituted.includes('{{title}}')) {
+    return substituted.split('{{title}}').join(title);
+  }
+
+  return title ? `${title}\n${substituted}` : substituted;
+}
+
 export const templaterDetectRegex = /<%/;
 
 export async function applyTemplate(stateManager: StateManager, templatePath?: string) {

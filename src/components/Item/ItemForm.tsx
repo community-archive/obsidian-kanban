@@ -1,22 +1,26 @@
 import { EditorView } from '@codemirror/view';
+import update from 'immutability-helper';
 import { Dispatch, StateUpdater, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import useOnclickOutside from 'react-cool-onclickoutside';
+import { appendEntities, prependEntities } from 'src/dnd/util/data';
 import { t } from 'src/lang/helpers';
+import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
 import { getDropAction } from '../Editor/helpers';
 import { KanbanContext } from '../context';
-import { c } from '../helpers';
-import { EditState, EditingState, Item, isEditing } from '../types';
+import { c, getCardTemplateContent } from '../helpers';
+import { EditState, EditingState, Item, Lane, isEditing } from '../types';
 
 interface ItemFormProps {
   addItems: (items: Item[]) => void;
+  lane: Lane;
   editState: EditState;
   setEditState: Dispatch<StateUpdater<EditState>>;
   hideButton?: boolean;
 }
 
-export function ItemForm({ addItems, editState, setEditState, hideButton }: ItemFormProps) {
+export function ItemForm({ addItems, lane, editState, setEditState, hideButton }: ItemFormProps) {
   const { stateManager } = useContext(KanbanContext);
   const editorRef = useRef<EditorView>();
 
@@ -31,11 +35,13 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
 
   const editing = isEditing(editState);
   const prevEditing = useRef(false);
+  const pendingSubmit = useRef(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
 
   useEffect(() => {
     if (editing && !prevEditing.current) {
       setSelectedTemplate(cardTemplates[0] ?? '');
+      pendingSubmit.current = false;
     }
     prevEditing.current = editing;
   }, [editing, cardTemplates]);
@@ -45,8 +51,7 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
     ignoreClass: [c('ignore-click-outside'), 'mobile-toolbar', 'suggestion-container'],
   });
 
-  const createItem = (title: string) => {
-    addItems([stateManager.getNewItem(title, ' ')]);
+  const clearEditor = () => {
     const cm = editorRef.current;
     if (cm) {
       cm.dispatch({
@@ -57,6 +62,64 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
         },
       });
     }
+  };
+
+  const createItem = (title: string) => {
+    if (pendingSubmit.current) {
+      return;
+    }
+
+    const templatePath = selectedTemplate;
+
+    if (!templatePath) {
+      addItems([stateManager.getNewItem(title, ' ')]);
+      clearEditor();
+      return;
+    }
+
+    pendingSubmit.current = true;
+    clearEditor();
+
+    const laneId = lane.id;
+
+    void getCardTemplateContent(stateManager, templatePath, title).then((content) => {
+      pendingSubmit.current = false;
+
+      if (stateManager.viewSet.size === 0) {
+        console.error(`Card template submit dropped: no active kanban view (${templatePath})`);
+        return;
+      }
+
+      const item = stateManager.getNewItem(content ?? title, ' ');
+
+      stateManager.setState((board) => {
+        const laneIndex = board.children.findIndex((l) => l.id === laneId);
+
+        if (laneIndex === -1) {
+          console.error(`Card template submit dropped: lane no longer exists (${laneId})`);
+          return board;
+        }
+
+        const targetLane = board.children[laneIndex];
+        const shouldMarkItemsComplete = !!targetLane.data.shouldMarkItemsComplete;
+        const insertionMethod = stateManager.getSetting('new-card-insertion-method');
+        const shouldPrepend =
+          insertionMethod === 'prepend' || insertionMethod === 'prepend-compact';
+
+        const stamped = update(item, {
+          data: {
+            checked: { $set: shouldMarkItemsComplete },
+            checkChar: { $set: shouldMarkItemsComplete ? getTaskStatusDone() : ' ' },
+          },
+        });
+
+        const destination = [laneIndex, targetLane.children.length - 1];
+
+        return shouldPrepend
+          ? prependEntities(board, destination, [stamped])
+          : appendEntities(board, destination, [stamped]);
+      });
+    });
   };
 
   if (isEditing(editState)) {
