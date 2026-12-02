@@ -136,6 +136,9 @@ export function MarkdownEditor({
 
         extensions.push(stateManagerField.init(() => stateManager));
         extensions.push(datePlugins);
+        if (this.app.vault.getConfig('spellcheck') === false) {
+          extensions.push(EditorView.contentAttributes.of({ spellcheck: 'false' }));
+        }
         extensions.push(
           Prec.highest(
             EditorView.domEventHandlers({
