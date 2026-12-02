@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { Dispatch, StateUpdater, useContext, useRef } from 'preact/hooks';
+import { Dispatch, StateUpdater, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import useOnclickOutside from 'react-cool-onclickoutside';
 import { t } from 'src/lang/helpers';
 
@@ -19,6 +19,26 @@ interface ItemFormProps {
 export function ItemForm({ addItems, editState, setEditState, hideButton }: ItemFormProps) {
   const { stateManager } = useContext(KanbanContext);
   const editorRef = useRef<EditorView>();
+
+  const cardTemplateSetting = stateManager.useSetting('new-card-templates');
+  const cardTemplates = useMemo(
+    () =>
+      (Array.isArray(cardTemplateSetting) ? cardTemplateSetting : []).filter(
+        (p): p is string => typeof p === 'string' && p.endsWith('.md')
+      ),
+    [cardTemplateSetting]
+  );
+
+  const editing = isEditing(editState);
+  const prevEditing = useRef(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
+
+  useEffect(() => {
+    if (editing && !prevEditing.current) {
+      setSelectedTemplate(cardTemplates[0] ?? '');
+    }
+    prevEditing.current = editing;
+  }, [editing, cardTemplates]);
 
   const clear = () => setEditState(EditingState.cancel);
   const clickOutsideRef = useOnclickOutside(clear, {
@@ -42,6 +62,21 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
   if (isEditing(editState)) {
     return (
       <div className={c('item-form')} ref={clickOutsideRef}>
+        {cardTemplates.length > 0 && (
+          <select
+            className={c('item-template-select')}
+            value={selectedTemplate}
+            onChange={(e) => setSelectedTemplate((e.target as HTMLSelectElement).value)}
+            aria-label={t('Card template')}
+          >
+            {cardTemplates.map((path) => (
+              <option key={path} value={path} title={path}>
+                {path.split('/').last().replace(/\.md$/, '')}
+              </option>
+            ))}
+            <option value="">{t('No template')}</option>
+          </select>
+        )}
         <div className={c('item-input-wrapper')}>
           <MarkdownEditor
             editorRef={editorRef}
