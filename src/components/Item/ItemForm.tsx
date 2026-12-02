@@ -35,6 +35,7 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
 
   const editing = isEditing(editState);
   const prevEditing = useRef(false);
+  const hasPicked = useRef(false);
   const pendingSubmits = useRef(new Set<object>());
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
 
@@ -42,10 +43,12 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
     if (editing && !prevEditing.current) {
       setSelectedTemplate(cardTemplates[0] ?? '');
       pendingSubmits.current.clear();
+      hasPicked.current = false;
     } else if (editing) {
-      setSelectedTemplate((sel) =>
-        sel && !cardTemplates.includes(sel) ? cardTemplates[0] ?? '' : sel
-      );
+      setSelectedTemplate((sel) => {
+        const keep = hasPicked.current && (sel === '' || cardTemplates.includes(sel));
+        return keep ? sel : cardTemplates[0] ?? '';
+      });
     }
     prevEditing.current = editing;
   }, [editing, cardTemplates]);
@@ -139,7 +142,10 @@ export function ItemForm({ addItems, lane, editState, setEditState, hideButton }
           <select
             className={c('item-template-select')}
             value={selectedTemplate}
-            onChange={(e) => setSelectedTemplate((e.target as HTMLSelectElement).value)}
+            onChange={(e) => {
+              hasPicked.current = true;
+              setSelectedTemplate((e.target as HTMLSelectElement).value);
+            }}
             aria-label={t('Card template')}
           >
             {cardTemplates.map((path) => (
