@@ -266,6 +266,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
             ) : (
               <ScrollContainer
                 id={view.id}
+                scrollKey="board"
                 className={classcat([
                   c('board'),
                   {
