@@ -63,6 +63,12 @@ const en = {
     'This template will be used when creating new notes from Kanban cards.',
   'No template': 'No template',
   'Note folder': 'Note folder',
+  'Create a note for new cards': 'Create a note for new cards',
+  'When toggled, confirming the title of a new card creates a note with that title (using the note folder and template above) and turns the card into a link to it.':
+    'When toggled, confirming the title of a new card creates a note with that title (using the note folder and template above) and turns the card into a link to it.',
+  'Number new cards': 'Number new cards',
+  'When toggled, the title of a new card is prefixed with the first letter of the board name and the next free number, e.g. "T12 - Title".':
+    'When toggled, the title of a new card is prefixed with the first letter of the board name and the next free number, e.g. "T12 - Title".',
   'Notes created from Kanban cards will be placed in this folder. If blank, they will be placed in the default location for this vault.':
     'Notes created from Kanban cards will be placed in this folder. If blank, they will be placed in the default location for this vault.',
   'Default folder': 'Default folder',

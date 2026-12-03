@@ -1,6 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import { Dispatch, StateUpdater, useContext, useRef } from 'preact/hooks';
 import useOnclickOutside from 'react-cool-onclickoutside';
+import { prepareNewCardTitle } from 'src/helpers/newCardNote';
 import { t } from 'src/lang/helpers';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
@@ -25,8 +26,8 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
     ignoreClass: [c('ignore-click-outside'), 'mobile-toolbar', 'suggestion-container'],
   });
 
-  const createItem = (title: string) => {
-    addItems([stateManager.getNewItem(title, ' ')]);
+  const createItem = async (title: string) => {
+    // Clear first so a second Enter can't submit the same title again while the note is created
     const cm = editorRef.current;
     if (cm) {
       cm.dispatch({
@@ -37,6 +38,8 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
         },
       });
     }
+
+    addItems([stateManager.getNewItem(await prepareNewCardTitle(stateManager, title), ' ')]);
   };
 
   if (isEditing(editState)) {
