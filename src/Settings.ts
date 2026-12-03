@@ -72,7 +72,9 @@ export interface KanbanSettings {
   'move-dates'?: boolean;
   'move-tags'?: boolean;
   'move-task-metadata'?: boolean;
+  'new-card-create-note'?: boolean;
   'new-card-insertion-method'?: 'prepend' | 'prepend-compact' | 'append';
+  'new-card-number-prefix'?: boolean;
   'new-line-trigger'?: 'enter' | 'shift-enter';
   'new-note-folder'?: string;
   'new-note-template'?: string;
@@ -120,7 +122,9 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'move-dates',
   'move-tags',
   'move-task-metadata',
+  'new-card-create-note',
   'new-card-insertion-method',
+  'new-card-number-prefix',
   'new-line-trigger',
   'new-note-folder',
   'new-note-template',
@@ -469,6 +473,62 @@ export class SettingsManager {
           manager: this,
         })
       );
+
+    const addNewCardToggle = (
+      key: 'new-card-create-note' | 'new-card-number-prefix',
+      name: string,
+      desc: string
+    ) => {
+      new Setting(contentEl)
+        .setName(name)
+        .setDesc(desc)
+        .then((setting) => {
+          let toggleComponent: ToggleComponent;
+
+          setting
+            .addToggle((toggle) => {
+              toggleComponent = toggle;
+
+              const [value, globalValue] = this.getSetting(key, local);
+
+              if (value !== undefined) {
+                toggle.setValue(value as boolean);
+              } else if (globalValue !== undefined) {
+                toggle.setValue(globalValue as boolean);
+              }
+
+              toggle.onChange((newValue) => {
+                this.applySettingsUpdate({ [key]: { $set: newValue } });
+              });
+            })
+            .addExtraButton((b) => {
+              b.setIcon('lucide-rotate-ccw')
+                .setTooltip(t('Reset to default'))
+                .onClick(() => {
+                  const [, globalValue] = this.getSetting(key, local);
+                  toggleComponent.setValue(!!globalValue);
+
+                  this.applySettingsUpdate({ $unset: [key] });
+                });
+            });
+        });
+    };
+
+    addNewCardToggle(
+      'new-card-create-note',
+      t('Create a note for new cards'),
+      t(
+        'When toggled, confirming the title of a new card creates a note with that title (using the note folder and template above) and turns the card into a link to it.'
+      )
+    );
+
+    addNewCardToggle(
+      'new-card-number-prefix',
+      t('Number new cards'),
+      t(
+        'When toggled, the title of a new card is prefixed with the first letter of the board name and the next free number, e.g. "T12 - Title".'
+      )
+    );
 
     contentEl.createEl('h4', { text: t('Tags') });
 
