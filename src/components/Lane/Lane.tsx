@@ -186,6 +186,7 @@ function DraggableLaneRaw({
                 <ScrollContainer
                   className={classcat([c('lane-items'), c('vertical')])}
                   id={lane.id}
+                  scrollKey={`lane:${lane.data.title}`}
                   index={laneIndex}
                   isStatic={isStatic}
                   triggerTypes={laneAccepts}
