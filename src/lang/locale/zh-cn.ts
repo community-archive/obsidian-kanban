@@ -32,6 +32,21 @@ const lang: Partial<Lang> = {
   "I don't know how to interpret this line:": '我不知道如何解读这句话：',
   Untitled: '未命名', // auto-created column
 
+  'Move dates to card footer': '将日期移至卡片底部',
+  "When toggled, dates will be displayed in the card's footer instead of the card's body.":
+    '启用后，日期将显示在卡片底部。',
+  'Move tags to card footer': '将标签移至卡片底部',
+  "When toggled, tags will be displayed in the card's footer instead of the card's body.":
+    '启用后，标签将显示在卡片底部。',
+  'Move task data to card footer': '将任务数据移至卡片底部',
+  "When toggled, task data (from the Tasks plugin) will be displayed in the card's footer instead of the card's body.":
+    '启用后，Tasks 插件的任务数据将显示在卡片底部。',
+  'Inline metadata position': '行内元数据位置',
+  'Controls where the inline metadata (from the Dataview plugin) will be displayed.':
+    '选择 Dataview 插件的行内元数据在卡片中的显示位置。',
+  'Card body': '卡片正文',
+  'Card footer': '卡片底部',
+
   // settingHelpers.ts
   'Note: No template plugins are currently enabled.': '注意：当前没有启用模板插件',
   default: '默认',
