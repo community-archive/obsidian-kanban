@@ -48,7 +48,7 @@ export function hasFrontmatterKeyRaw(data: string) {
     return false;
   }
 
-  if (!match[1].contains(frontmatterKey)) {
+  if (!new RegExp(`^${frontmatterKey}\\s*:`, 'm').test(match[1])) {
     return false;
   }
 
