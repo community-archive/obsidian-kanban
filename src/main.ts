@@ -55,7 +55,7 @@ export default class KanbanPlugin extends Plugin {
 
   windowRegistry: Map<Window, WindowRegistry> = new Map();
 
-  _loaded: boolean = false;
+  loaded: boolean = false;
 
   isShiftPressed: boolean = false;
 
@@ -78,6 +78,7 @@ export default class KanbanPlugin extends Plugin {
   }
 
   onunload() {
+    this.loaded = false;
     this.MarkdownEditor = null;
     this.windowRegistry.forEach((reg, win) => {
       reg.viewStateReceivers.forEach((fn) => fn([]));
@@ -717,6 +718,7 @@ export default class KanbanPlugin extends Plugin {
     const self = this;
 
     this.app.workspace.onLayoutReady(() => {
+      this.loaded = true;
       this.register(
         around((app as any).commands, {
           executeCommand(next) {
@@ -771,7 +773,7 @@ export default class KanbanPlugin extends Plugin {
           return function (state: ViewState, ...rest: any[]) {
             if (
               // Don't force kanban mode during shutdown
-              self._loaded &&
+              self.loaded &&
               // If we have a markdown file
               state.type === 'markdown' &&
               state.state?.file &&
