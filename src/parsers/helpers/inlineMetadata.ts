@@ -416,7 +416,7 @@ function extractSpecialTaskFields(line: string): InlineField[] {
 export function extractInlineFields(
   line: string,
   includeTaskFields: boolean = false
-): InlineField[] | null {
+): InlineField[] {
   const dv = getDataviewPlugin();
   const tasks = getTasksPlugin();
 
