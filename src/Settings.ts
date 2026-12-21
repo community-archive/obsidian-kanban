@@ -294,7 +294,7 @@ export class SettingsManager {
         dropdown.onChange((value) => {
           this.applySettingsUpdate({
             'new-card-insertion-method': {
-              $set: value as 'prepend' | 'append',
+              $set: value as 'prepend' | 'append' | 'prepend-compact',
             },
           });
         });
