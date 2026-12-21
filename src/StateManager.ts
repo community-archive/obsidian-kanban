@@ -246,7 +246,7 @@ export class StateManager {
       'move-tags': this.getSettingRaw('move-tags', suppliedSettings),
       'move-task-metadata': this.getSettingRaw('move-task-metadata', suppliedSettings),
       'metadata-keys': metadataKeys,
-      'archive-date-separator': this.getSettingRaw('archive-date-separator') || '',
+      'archive-date-separator': this.getSettingRaw('archive-date-separator', suppliedSettings) || '',
       'archive-date-format': archiveDateFormat,
       'show-add-list': this.getSettingRaw('show-add-list', suppliedSettings) ?? true,
       'show-archive-all': this.getSettingRaw('show-archive-all', suppliedSettings) ?? true,
