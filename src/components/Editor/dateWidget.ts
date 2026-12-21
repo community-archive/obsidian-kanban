@@ -120,6 +120,9 @@ const config: PluginSpec<DateDecorator> = {
 function create(type: 'date' | 'time', reStr: string) {
   return ViewPlugin.define((view) => {
     const stateManager = view.state.field(stateManagerField);
+    if (!stateManager) {
+      return new DateDecorator(view, /$^/, type);
+    }
     const dateTrigger = stateManager.getSetting(type === 'date' ? 'date-trigger' : 'time-trigger');
     return new DateDecorator(
       view,
