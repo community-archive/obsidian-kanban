@@ -130,7 +130,6 @@ interface UseKeyModifiersParams {
   inputValue: string;
   keys: MetadataSetting[];
   setKeys: Dispatch<StateUpdater<MetadataSetting[]>>;
-  win: Window;
 }
 
 function useKeyModifiers({ onChange, inputValue, keys, setKeys }: UseKeyModifiersParams) {
@@ -321,7 +320,6 @@ function MetadataSettings(props: MetadataSettingsProps) {
     inputValue,
     keys,
     setKeys,
-    win,
   });
 
   return (

@@ -16,7 +16,7 @@ import { normalizeColorValue, sanitizeColorConfig } from 'src/helpers/colors';
 import { Icon } from '../components/Icon/Icon';
 import { c, generateInstanceId } from '../components/helpers';
 import { TagColor, TagColorSetting, TagColorSettingTemplate } from '../components/types';
-import { getParentBodyElement } from '../dnd/util/getWindow';
+
 import { t } from '../lang/helpers';
 
 interface ItemProps {
@@ -171,7 +171,6 @@ function Item({ tagColorKey, deleteKey, updateKey, defaultColors }: ItemProps) {
 interface TagSettingsProps {
   dataKeys: TagColorSetting[];
   onChange: (settings: TagColorSetting[]) => void;
-  portalContainer: HTMLElement;
 }
 
 function TagSettings({ dataKeys, onChange }: TagSettingsProps) {
@@ -289,7 +288,6 @@ export function renderTagSettings(
     <TagSettings
       dataKeys={keys}
       onChange={onChange}
-      portalContainer={getParentBodyElement(containerEl)}
     />,
     containerEl
   );

@@ -38,7 +38,6 @@ interface UseKeyModifiersParams {
   inputValue: string;
   tags: TagSortSetting[];
   setTags: Dispatch<StateUpdater<TagSortSetting[]>>;
-  win: Window;
 }
 
 function Item({ isStatic, tagIndex, tag, deleteTag, updateTag }: ItemProps) {
@@ -228,7 +227,6 @@ function TagSettings(props: TagSortSettingsProps) {
     inputValue,
     tags,
     setTags,
-    win,
   });
 
   return (

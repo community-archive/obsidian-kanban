@@ -8,7 +8,7 @@ import { c, generateInstanceId } from '../components/helpers';
 import { DateColor, DateColorSetting, DateColorSettingTemplate } from '../components/types';
 import { sanitizeColorConfig } from 'src/helpers/colors';
 
-import { getParentBodyElement } from '../dnd/util/getWindow';
+
 import { t } from '../lang/helpers';
 import { ColorPickerInput } from './TagColorSettings';
 
@@ -189,7 +189,6 @@ function Item({
 interface DateSettingsProps {
   dataKeys: DateColorSetting[];
   onChange: (settings: DateColorSetting[]) => void;
-  portalContainer: HTMLElement;
   getTimeFormat: () => string;
   getDateFormat: () => string;
 }
@@ -300,7 +299,6 @@ export function renderDateSettings(
     <DateSettings
       dataKeys={keys}
       onChange={onChange}
-      portalContainer={getParentBodyElement(containerEl)}
       getDateFormat={getDateFormat}
       getTimeFormat={getTimeFormat}
     />,
