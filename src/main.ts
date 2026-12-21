@@ -71,7 +71,7 @@ export default class KanbanPlugin extends Plugin {
     super.unload();
     Promise.all(
       this.app.workspace.getLeavesOfType(kanbanViewType).map((leaf) => {
-        this.kanbanFileModes[(leaf as any).id] = 'markdown';
+        this.kanbanFileModes[(leaf as any).id || (leaf as any).file?.path] = 'markdown';
         return this.setMarkdownView(leaf);
       })
     );
@@ -788,7 +788,7 @@ export default class KanbanPlugin extends Plugin {
                   type: kanbanViewType,
                 };
 
-                self.kanbanFileModes[state.state.file] = kanbanViewType;
+                self.kanbanFileModes[this.id || state.state.file] = kanbanViewType;
 
                 return next.apply(this, [newState, ...rest]);
               }
