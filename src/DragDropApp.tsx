@@ -111,37 +111,36 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
 
         return stateManager.setState((board) => {
           const entity = getEntityFromPath(board, dragPath);
+          const completed = new WeakMap<Nestable, { next: Nestable; replacement?: Nestable }>();
+          const getCompleted = (e: Item) => {
+            let result = completed.get(e);
+            if (!result) {
+              result = maybeCompleteForMove(
+                stateManager,
+                board,
+                dragPath,
+                stateManager,
+                board,
+                dropPath,
+                e
+              );
+              completed.set(e, result);
+            }
+            return result;
+          };
           const newBoard: Board = moveEntity(
             board,
             dragPath,
             dropPath,
             (entity) => {
               if (entity.type === DataTypes.Item) {
-                const { next } = maybeCompleteForMove(
-                  stateManager,
-                  board,
-                  dragPath,
-                  stateManager,
-                  board,
-                  dropPath,
-                  entity
-                );
-                return next;
+                return getCompleted(entity).next;
               }
               return entity;
             },
             (entity) => {
               if (entity.type === DataTypes.Item) {
-                const { replacement } = maybeCompleteForMove(
-                  stateManager,
-                  board,
-                  dragPath,
-                  stateManager,
-                  board,
-                  dropPath,
-                  entity
-                );
-                return replacement;
+                return getCompleted(entity).replacement;
               }
             }
           );
