@@ -51,7 +51,7 @@ import { cleanupMetadataSettings, renderMetadataSettings } from './settings/Meta
 import { cleanUpTagSettings, renderTagSettings } from './settings/TagColorSettings';
 import { cleanUpTagSortSettings, renderTagSortSettings } from './settings/TagSortSettings';
 
-const numberRegEx = /^\d+(?:\.\d+)?$/;
+const numberRegEx = /^-?\d+$/;
 
 export type KanbanFormat = 'basic' | 'board' | 'table' | 'list';
 
