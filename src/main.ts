@@ -470,16 +470,6 @@ export default class KanbanPlugin extends Plugin {
                     stateManager.archiveCompletedCards();
                   });
               })
-              .addItem((item) => {
-                item
-                  .setTitle(t('Archive completed cards'))
-                  .setIcon('lucide-archive')
-                  .setSection('pane')
-                  .onClick(() => {
-                    const stateManager = this.stateManagers.get(file);
-                    stateManager.archiveCompletedCards();
-                  });
-              })
               .addItem((item) =>
                 item
                   .setTitle(t('View as board'))
