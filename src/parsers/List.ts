@@ -21,7 +21,6 @@ const generatedKeys: Array<string | number> = [
   'date',
   'time',
   'titleSearch',
-  'titleSearchRaw',
   'file',
 ];
 

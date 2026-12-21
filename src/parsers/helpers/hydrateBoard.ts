@@ -111,17 +111,19 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
 }
 
 export function hydrateItem(stateManager: StateManager, item: Item) {
-  const { dateStr, timeStr, fileAccessor } = item.data.metadata;
+  const metadata = item.data.metadata;
+  const { dateStr, timeStr, fileAccessor } = metadata;
 
-  if (dateStr) {
-    item.data.metadata.date = moment(dateStr, stateManager.getSetting('date-format'));
-  }
+  metadata.date = dateStr
+    ? moment(dateStr, stateManager.getSetting('date-format'))
+    : undefined;
+  metadata.time = undefined;
 
   if (timeStr) {
     let time = moment(timeStr, stateManager.getSetting('time-format'));
 
-    if (item.data.metadata.date) {
-      const date = item.data.metadata.date;
+    if (metadata.date) {
+      const date = metadata.date;
 
       date.hour(time.hour());
       date.minute(time.minute());
@@ -130,19 +132,15 @@ export function hydrateItem(stateManager: StateManager, item: Item) {
       time = date.clone();
     }
 
-    item.data.metadata.time = time;
+    metadata.time = time;
   }
 
-  if (fileAccessor) {
-    const file = stateManager.app.metadataCache.getFirstLinkpathDest(
-      fileAccessor.target,
-      stateManager.file.path
-    );
-
-    if (file) {
-      item.data.metadata.file = file;
-    }
-  }
+  metadata.file = fileAccessor
+    ? stateManager.app.metadataCache.getFirstLinkpathDest(
+        fileAccessor.target,
+        stateManager.file.path
+      )
+    : undefined;
 
   item.data.titleSearch = getSearchValue(item, stateManager);
 
@@ -165,16 +163,29 @@ export function hydrateBoard(stateManager: StateManager, board: Board): Board {
   return board;
 }
 
+const hydrationSegments = ['fileAccessor', 'fileMetadata', 'fileMetadataOrder'];
+const hydrationPostfixes: Array<string | RegExp> = [
+  'title',
+  'titleRaw',
+  'dateStr',
+  'timeStr',
+  'titleSearchRaw',
+  /\d$/,
+];
+
 function opAffectsHydration(op: Op) {
-  return (
-    (op.op === 'add' || op.op === 'replace') &&
-    ['title', 'titleRaw', 'dateStr', 'timeStr', /\d$/, /\/fileAccessor\/.+$/].some((postFix) => {
-      if (typeof postFix === 'string') {
-        return op.path.last().toString().endsWith(postFix);
-      } else {
-        return postFix.test(op.path.last().toString());
-      }
-    })
+  if (op.path[0] !== 'children') return false;
+
+  if (op.path.some((segment) => hydrationSegments.includes(segment as string))) {
+    return true;
+  }
+
+  if (op.op !== 'add' && op.op !== 'replace') return false;
+
+  const last = String(op.path.last());
+
+  return hydrationPostfixes.some((postfix) =>
+    typeof postfix === 'string' ? last.endsWith(postfix) : postfix.test(last)
   );
 }
 
@@ -207,6 +218,7 @@ export function hydratePostOp(stateManager: StateManager, board: Board, ops: Op[
     const entity = getEntityFromPath(board, path);
 
     if (entity.type === DataTypes.Lane) {
+      entity.children.forEach((child: Item) => hydrateItem(stateManager, child));
       return hydrateLane(stateManager, entity);
     }
 

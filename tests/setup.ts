@@ -50,6 +50,15 @@ function createDetached(tag: string, options?: any, callback?: (el: any) => void
   return el;
 }
 
+if (!(Array.prototype as any).first) {
+  Object.defineProperty(Array.prototype, 'first', {
+    configurable: true,
+    value(this: unknown[]) {
+      return this[0];
+    },
+  });
+}
+
 if (!(Array.prototype as any).last) {
   Object.defineProperty(Array.prototype, 'last', {
     configurable: true,
