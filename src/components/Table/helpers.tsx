@@ -51,6 +51,9 @@ export const fuzzySort: SortingFn<any> = (rowA, rowB, columnId) => {
 };
 
 export function useTableData(board: Board, stateManager: StateManager): TableData {
+  const metadataKeys = stateManager.useSetting('metadata-keys');
+  const moveInlineMetadata = stateManager.useSetting('inline-metadata-position') !== 'body';
+
   return useMemo<TableData>(() => {
     const items: TableItem[] = [];
     const metadata: Set<string> = new Set();
@@ -58,8 +61,6 @@ export function useTableData(board: Board, stateManager: StateManager): TableDat
     const inlineMetadata: Set<string> = new Set();
     const metadataLabels: Map<string, string> = new Map();
     const lanes: Lane[] = board?.children || [];
-    const metadataKeys = stateManager.getSetting('metadata-keys');
-    const moveInlineMetadata = stateManager.getSetting('inline-metadata-position') !== 'body';
 
     for (let i = 0, len = lanes.length; i < len; i++) {
       const lane = lanes[i];
@@ -110,7 +111,7 @@ export function useTableData(board: Board, stateManager: StateManager): TableDat
       fileMetadata: Array.from(fileMetadata),
       inlineMetadata: Array.from(inlineMetadata),
     };
-  }, [board]);
+  }, [board, metadataKeys, moveInlineMetadata]);
 }
 
 export const baseColumns = (sizing: Record<string, number>): ColumnDef<TableItem, any>[] => [
