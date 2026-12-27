@@ -2,6 +2,7 @@ import update from 'immutability-helper';
 import { Menu, Platform } from 'obsidian';
 import { Dispatch, StateUpdater, useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { Path } from 'src/dnd/types';
+import { getTagComparator } from 'src/helpers/tagSort';
 import { defaultSort } from 'src/helpers/util';
 import { t } from 'src/lang/helpers';
 import { lableToName } from 'src/parsers/helpers/inlineMetadata';
@@ -239,28 +240,7 @@ export function useSettingsMenu({ setEditState, path, lane }: UseSettingsMenuPar
               const children = lane.children.slice();
               const desc = lane.data.sorted === LaneSort.TagsAsc ? true : false;
 
-              children.sort((a, b) => {
-                const tagsA = a.data.metadata.tags;
-                const tagsB = b.data.metadata.tags;
-
-                if (!tagsA?.length && !tagsB?.length) return 0;
-                if (!tagsA?.length) return 1;
-                if (!tagsB?.length) return -1;
-
-                const aSortOrder =
-                  tagSortOrder?.findIndex((sort) => tagsA.includes(sort.tag)) ?? -1;
-                const bSortOrder =
-                  tagSortOrder?.findIndex((sort) => tagsB.includes(sort.tag)) ?? -1;
-
-                if (aSortOrder > -1 && bSortOrder < 0) return desc ? 1 : -1;
-                if (bSortOrder > -1 && aSortOrder < 0) return desc ? -1 : 1;
-                if (aSortOrder > -1 && bSortOrder > -1) {
-                  return desc ? bSortOrder - aSortOrder : aSortOrder - bSortOrder;
-                }
-
-                if (desc) return defaultSort(tagsB.join(''), tagsA.join(''));
-                return defaultSort(tagsA.join(''), tagsB.join(''));
-              });
+              children.sort(getTagComparator(tagSortOrder, desc));
 
               boardModifiers.updateLane(
                 path,

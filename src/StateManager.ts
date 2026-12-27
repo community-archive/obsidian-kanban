@@ -6,6 +6,7 @@ import { KanbanView } from './KanbanView';
 import { KanbanSettings, SettingRetrievers } from './Settings';
 import { getDefaultDateFormat, getDefaultTimeFormat } from './components/helpers';
 import { Board, BoardTemplate, Item } from './components/types';
+import { autoSortLanes } from './helpers/tagSort';
 import { ListFormat } from './parsers/List';
 import { BaseFormat, frontmatterKey, shouldRefreshBoard } from './parsers/common';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
@@ -137,7 +138,8 @@ export class StateManager {
 
   setState(state: Board | ((board: Board) => Board), shouldSave: boolean = true) {
     try {
-      const oldSettings = this.state?.data.settings;
+      const oldState = this.state;
+      const oldSettings = oldState?.data.settings;
       const newState = typeof state === 'function' ? state(this.state) : state;
       const newSettings = newState?.data.settings;
 
@@ -154,6 +156,11 @@ export class StateManager {
       } else {
         this.state = newState;
         this.compileSettings();
+
+        // Only user changes are saved, so this skips boards that were just (re)parsed from disk
+        if (shouldSave && oldState && newState && this.getSetting('auto-sort-columns')) {
+          this.state = autoSortLanes(oldState, newState, this.getSetting('tag-sort'));
+        }
       }
 
       this.viewSet.forEach((view) => {

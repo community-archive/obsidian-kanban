@@ -12,6 +12,7 @@ import moment from 'moment';
 import { useCallback, useContext, useMemo, useRef, useState } from 'preact/hooks';
 import { StateManager } from 'src/StateManager';
 import { c } from 'src/components/helpers';
+import { getTagSortIndex } from 'src/helpers/tagSort';
 import { defaultSort } from 'src/helpers/util';
 import { t } from 'src/lang/helpers';
 import { getDataviewPlugin, lableToName, taskFields } from 'src/parsers/helpers/inlineMetadata';
@@ -244,10 +245,8 @@ export function useTableColumns(boardData: Board, stateManager: StateManager) {
                     if (!tagsB?.length) return desc.current ? 1 : -1;
 
                     const tagSortOrder = stateManager.getSetting('tag-sort');
-                    const aSortOrder =
-                      tagSortOrder?.findIndex((sort) => tagsA.includes(sort.tag)) ?? -1;
-                    const bSortOrder =
-                      tagSortOrder?.findIndex((sort) => tagsB.includes(sort.tag)) ?? -1;
+                    const aSortOrder = getTagSortIndex(tagsA, tagSortOrder);
+                    const bSortOrder = getTagSortIndex(tagsB, tagSortOrder);
 
                     if (aSortOrder > -1 && bSortOrder < 0) return -1;
                     if (bSortOrder > -1 && aSortOrder < 0) return 1;

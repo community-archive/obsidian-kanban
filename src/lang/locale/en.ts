@@ -178,6 +178,9 @@ const en = {
   'Tag sort order': 'Tag sort order',
   'Set an explicit sort order for the specified tags.':
     'Set an explicit sort order for the specified tags.',
+  'Enable auto sort columns': 'Enable auto sort columns',
+  'When toggled, a list is sorted by tags whenever its cards are added, moved or edited. Uses the tag sort order above.':
+    'When toggled, a list is sorted by tags whenever its cards are added, moved or edited. Uses the tag sort order above.',
 
   // TagColorSettings.tsx
   'Add tag color': 'Add tag color',
